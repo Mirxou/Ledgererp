@@ -13,18 +13,23 @@ import {
   CheckCircle2,
   Globe,
   ShieldCheck,
+  ShieldAlert,
   Wallet,
   Truck,
   Unlock,
   Trash2,
   Info,
+  Server,
+  RefreshCw,
 } from "lucide-react";
 import { BrandMark, EntryCard, EntryShell, GradientCtaButton } from "@/components/onboarding/entry-shell";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import type { StoreData } from "@/lib/types";
 
 /* ═══ Escrow flow steps ═══ */
 const ESCROW_STEPS = [
@@ -35,19 +40,31 @@ const ESCROW_STEPS = [
   { icon: Unlock, label: "إطلاق الأموال" },
 ];
 
-/* ═══ Store Setup — Two Paths (create / connect) ═══ */
+/* ═══ Store Setup — Two Paths (create / connect) + recovery ═══ */
 export function StoreSetup({
   onCreate,
   onConnect,
   loading,
   username,
+  existingStores,
+  onSelectStore,
+  storesState,
+  onRetryStores,
 }: {
   onCreate: (name: string, desc: string, avatar: string) => void;
   onConnect: (data: ConnectStoreData) => void;
   loading: boolean;
   username?: string;
+  /** Stores the server already knows for THIS user — recovery path so nobody gets locked out */
+  existingStores?: StoreData[];
+  onSelectStore?: (store: StoreData) => void;
+  /** "error" → server unreachable: block create/connect (prevents duplicates) and offer retry */
+  storesState?: "loading" | "error" | "ready";
+  onRetryStores?: () => void;
 }) {
   const [mode, setMode] = useState<"choose" | "create" | "connect">("choose");
+
+  const savedStores = (existingStores || []).filter(function(s) { return s && s.id && s.name; });
 
   if (mode === "create") {
     return <CreateStoreForm onBack={() => setMode("choose")} onCreate={onCreate} loading={loading} />;
@@ -55,6 +72,38 @@ export function StoreSetup({
 
   if (mode === "connect") {
     return <ConnectStoreForm onBack={() => setMode("choose")} onConnect={onConnect} loading={loading} username={username} />;
+  }
+
+  /* ── Server unreachable: recovery screen — never a dead-end ── */
+  if (storesState === "error") {
+    return (
+      <EntryShell maxWidth="max-w-md">
+        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45 }}>
+          <EntryCard>
+            <div className="px-6 py-9 text-center space-y-5">
+              <div className="mx-auto w-16 h-16 rounded-2xl bg-pi-warning/15 border border-pi-warning/30 flex items-center justify-center">
+                <ShieldAlert className="h-8 w-8 text-pi-warning" />
+              </div>
+              <div>
+                <h2 className="text-lg font-black">تعذر الاتصال بالسيرفر</h2>
+                <p className="text-xs text-muted-foreground mt-2 leading-relaxed">
+                  بيانات متجرك محفوظة بأمان على السيرفر السحابي — لم يُفقد شيء.
+                  تحقق من اتصالك بالإنترنت ثم أعد المحاولة للدخول إلى متجرك تلقائياً.
+                </p>
+              </div>
+              <Button
+                onClick={onRetryStores}
+                className="w-full h-11 rounded-xl text-sm font-bold text-primary-foreground"
+                style={{ background: "linear-gradient(135deg, var(--primary), oklch(0.45 0.20 280))" }}
+              >
+                <RefreshCw className="h-4 w-4" />
+                إعادة المحاولة
+              </Button>
+            </div>
+          </EntryCard>
+        </motion.div>
+      </EntryShell>
+    );
   }
 
   return (
@@ -76,6 +125,55 @@ export function StoreSetup({
           </p>
         </div>
       </motion.div>
+
+      {/* ── Recovery: user already has store(s) on the server ── */}
+      {savedStores.length > 0 && (
+        <motion.div
+          initial={{ opacity: 0, y: 14 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.1, duration: 0.4 }}
+          className="mb-5"
+        >
+          <div className="rounded-2xl border-2 border-primary/40 bg-primary/5 p-4 space-y-3">
+            <div className="flex items-center gap-2 text-sm font-bold text-primary">
+              <ShieldCheck className="h-4 w-4" />
+              متجرك المحفوظ على السيرفر
+            </div>
+            {savedStores.map(function(s) {
+              return (
+                <div key={s.id} className="flex items-center gap-3 rounded-xl border border-border/60 bg-card/70 p-3">
+                  <div className="w-11 h-11 rounded-xl overflow-hidden border border-border/60 bg-primary/10 flex items-center justify-center shrink-0">
+                    {s.avatar ? (
+                      <img src={s.avatar} alt={s.name} className="w-full h-full object-cover" />
+                    ) : (
+                      <Store className="h-5 w-5 text-primary/60" />
+                    )}
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <p className="text-sm font-bold truncate">{s.name}</p>
+                    <p className="text-[10px] text-muted-foreground mt-0.5 flex items-center gap-1.5">
+                      {s.source === "pi_connected" ? "متجر Pi مربوط" : "متجر نشط"}
+                      {typeof s._count?.products === "number" && (
+                        <span className="text-muted-foreground/60"> · {s._count.products} منتج</span>
+                      )}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={function() { if (onSelectStore) onSelectStore(s); }}
+                    className="shrink-0 h-9 px-4 rounded-xl text-xs font-bold text-primary-foreground flex items-center gap-1.5 transition-transform active:scale-95"
+                    style={{ background: "linear-gradient(135deg, var(--primary), oklch(0.45 0.20 280))" }}
+                  >
+                    دخول
+                    <ArrowLeft className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              );
+            })}
+            <p className="text-[10px] text-muted-foreground/70 text-center">أو ابدأ من جديد عبر الخيارات أدناه</p>
+          </div>
+        </motion.div>
+      )}
 
       {/* Choice cards */}
       <div className="space-y-3.5">
@@ -122,6 +220,20 @@ export function StoreSetup({
             </React.Fragment>
           ))}
         </div>
+      </motion.div>
+
+      {/* Storage trust note — answers "where is my data stored?" */}
+      <motion.div
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ delay: 0.45, duration: 0.4 }}
+        className="mt-4 flex items-start gap-2.5 rounded-xl border border-border/50 bg-card/40 px-3.5 py-3"
+      >
+        <Server className="h-4 w-4 text-primary/70 shrink-0 mt-0.5" />
+        <p className="text-[10px] text-muted-foreground leading-relaxed">
+          بياناتك تُحفظ على سيرفر سحابي آمن مرتبط بحسابك على Pi — وليس في ذاكرة هاتفك.
+          تبقى موجودة حتى بعد مسح ذاكرة المتصفح أو تغيير الجهاز، ويتم استعادتها تلقائياً عند الدخول.
+        </p>
       </motion.div>
     </EntryShell>
   );

@@ -564,6 +564,10 @@ function AuthenticatedApp({ piUid, username }: { piUid: string; username: string
             onConnect={handleConnectStore}
             loading={createStoreMut.isPending}
             username={username}
+            existingStores={stores.filter(function(s) { return s && s.piUid === piUid; })}
+            onSelectStore={function(s: StoreData) { setCreatedStore(s); }}
+            storesState={storesRes.isError ? "error" : storesRes.isSuccess ? "ready" : "loading"}
+            onRetryStores={function() { storesRes.refetch(); }}
           />
         ) : role === "cashier" ? (
           /* ═══ Cashier POS View ═══ */
