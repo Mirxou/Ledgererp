@@ -965,3 +965,15 @@ body::after {
 .custom-scrollbar::-webkit-scrollbar-thumb:hover {
   background: oklch(0.55 0.25 295 / 50%);
 }
+
+/* ==========================================================================
+   19. ENTRY SCREENS — PI BRAND HELPERS
+   ========================================================================== */
+
+.text-gradient-pi {
+  background: linear-gradient(115deg, var(--primary) 25%, oklch(0.80 0.16 85) 95%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: transparent;
+}

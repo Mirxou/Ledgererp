@@ -1,20 +1,47 @@
 "use client";
 
 import React, { useState } from "react";
+import { motion } from "framer-motion";
 import {
-  Store, Plus, Loader2, Link2, ArrowRight, Package,
-  CheckCircle2, Globe, Info,
+  Store,
+  Plus,
+  Loader2,
+  Link2,
+  ArrowRight,
+  ArrowLeft,
+  Package,
+  CheckCircle2,
+  Globe,
+  ShieldCheck,
+  Wallet,
+  Truck,
+  Unlock,
+  Trash2,
+  Info,
 } from "lucide-react";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
+import { BrandMark, EntryCard, EntryShell, GradientCtaButton } from "@/components/onboarding/entry-shell";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
-import { Separator } from "@/components/ui/separator";
+import { cn } from "@/lib/utils";
 
-/* ═══ Store Setup — Two Paths ═══ */
-export function StoreSetup({ onCreate, onConnect, loading, username }: {
+/* ═══ Escrow flow steps ═══ */
+const ESCROW_STEPS = [
+  { icon: Wallet, label: "دفع Pi" },
+  { icon: ShieldCheck, label: "ضمان" },
+  { icon: Package, label: "شحن" },
+  { icon: Truck, label: "تسليم" },
+  { icon: Unlock, label: "إطلاق الأموال" },
+];
+
+/* ═══ Store Setup — Two Paths (create / connect) ═══ */
+export function StoreSetup({
+  onCreate,
+  onConnect,
+  loading,
+  username,
+}: {
   onCreate: (name: string, desc: string, avatar: string) => void;
   onConnect: (data: ConnectStoreData) => void;
   loading: boolean;
@@ -31,114 +58,305 @@ export function StoreSetup({ onCreate, onConnect, loading, username }: {
   }
 
   return (
-    <div className="flex items-center justify-center min-h-[60vh]">
-      <Card className="max-w-lg w-full border-0 shadow-lg">
-        <CardHeader className="text-center pb-2">
-          <div className="mx-auto w-14 h-14 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center mb-3">
-            <Store className="w-7 h-7 text-white" />
-          </div>
-          <CardTitle className="text-lg">مرحباً بك في Ledgererp</CardTitle>
-          <CardDescription className="text-xs">اختر كيف تريد البدء — إنشاء متجر جديد أو ربط متجرك الحالي على Pi</CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-3">
-          {/* Option 1: Create New Store */}
-          <button
-            onClick={() => setMode("create")}
-            className="w-full text-right p-4 rounded-xl border-2 border-emerald-500/20 hover:border-emerald-500/50 hover:bg-emerald-50/50 dark:hover:bg-emerald-950/20 transition-all group"
-          >
-            <div className="flex items-start gap-3">
-              <div className="w-10 h-10 rounded-lg bg-emerald-500/10 flex items-center justify-center shrink-0 group-hover:bg-emerald-500/20 transition-colors">
-                <Plus className="h-5 w-5 text-emerald-600" />
-              </div>
-              <div className="flex-1 min-w-0">
-                <div className="flex items-center gap-2">
-                  <p className="font-semibold text-sm">إنشاء متجر جديد</p>
-                  <Badge variant="outline" className="text-[9px] bg-emerald-500/10 text-emerald-600 border-emerald-500/20">جديد</Badge>
-                </div>
-                <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
-                  ابدأ من الصفر — أضف منتجاتك وشارك رابط متجرك مع المشترين
-                </p>
-              </div>
-              <ArrowRight className="h-4 w-4 text-muted-foreground/50 group-hover:text-emerald-500 transition-colors shrink-0 mt-1" />
-            </div>
-          </button>
+    <EntryShell maxWidth="max-w-lg">
+      {/* Welcome header */}
+      <motion.div
+        initial={{ opacity: 0, y: 18 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.5, ease: "easeOut" }}
+        className="text-center space-y-4 mb-8"
+      >
+        <BrandMark size="md" />
+        <div>
+          <h1 className="text-2xl sm:text-[1.7rem] font-black leading-snug">
+            أهلاً{username ? ` ${username}` : ""}، لنبدأ رحلتك
+          </h1>
+          <p className="text-sm text-muted-foreground mt-2 leading-relaxed">
+            اختر كيف تريد إدارة متجرك على Ledgererp — يمكنك التعديل لاحقاً في أي وقت
+          </p>
+        </div>
+      </motion.div>
 
-          {/* Option 2: Connect Existing Pi Store */}
-          <button
-            onClick={() => setMode("connect")}
-            className="w-full text-right p-4 rounded-xl border-2 border-teal-500/20 hover:border-teal-500/50 hover:bg-teal-50/50 dark:hover:bg-teal-950/20 transition-all group"
-          >
-            <div className="flex items-start gap-3">
-              <div className="w-10 h-10 rounded-lg bg-teal-500/10 flex items-center justify-center shrink-0 group-hover:bg-teal-500/20 transition-colors">
-                <Link2 className="h-5 w-5 text-teal-600" />
-              </div>
-              <div className="flex-1 min-w-0">
-                <div className="flex items-center gap-2">
-                  <p className="font-semibold text-sm">ربط متجر Pi موجود</p>
-                  <Badge variant="outline" className="text-[9px] bg-teal-500/10 text-teal-600 border-teal-500/20">ربط فوري</Badge>
-                </div>
-                <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
-                  متجرك منشور على Pi Browser؟ اربطه فوراً مع نظام الضمان واستورد منتجاتك
-                </p>
-              </div>
-              <ArrowRight className="h-4 w-4 text-muted-foreground/50 group-hover:text-teal-500 transition-colors shrink-0 mt-1" />
-            </div>
-          </button>
+      {/* Choice cards */}
+      <div className="space-y-3.5">
+        <ChoiceCard
+          onClick={() => setMode("create")}
+          icon={Store}
+          accent="primary"
+          badge="الأكثر اختياراً"
+          title="إنشاء متجر جديد"
+          desc="ابدأ من الصفر — أضف منتجاتك، حدّد أسعارك بالـ Pi، وشارك رابط متجرك مع المشترين حول العالم"
+        />
+        <ChoiceCard
+          onClick={() => setMode("connect")}
+          icon={Link2}
+          accent="gold"
+          badge="ربط فوري"
+          title="ربط متجر Pi موجود"
+          desc="متجرك منشور بالفعل على Pi Browser؟ اربطه بنظام الضمان واستورد منتجاتك خلال دقيقة واحدة"
+        />
+      </div>
 
-          {/* Info notice */}
-          <div className="flex items-start gap-2 p-3 rounded-lg bg-blue-50/50 dark:bg-blue-950/20 border border-blue-500/10">
-            <Info className="h-4 w-4 text-blue-500 shrink-0 mt-0.5" />
-            <p className="text-[11px] text-blue-600 dark:text-blue-400 leading-relaxed">
-              في كلتا الحالتين، متجرك سيحصل على نظام ضمان كامل: الدفع بالـ Pi → ضمان → شحن → تسليم → إطلاق الأموال
-            </p>
+      {/* Escrow flow strip */}
+      <motion.div
+        initial={{ opacity: 0, y: 14 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ delay: 0.3, duration: 0.45 }}
+        className="mt-8"
+      >
+        <p className="text-center text-[11px] font-bold text-muted-foreground mb-3">
+          حماية كاملة لكل صفقة — كيف يعمل الضمان؟
+        </p>
+        <div className="flex items-start justify-between gap-1 rounded-2xl border border-border/60 bg-card/60 backdrop-blur px-3 py-3.5">
+          {ESCROW_STEPS.map((step, i) => (
+            <React.Fragment key={step.label}>
+              {i > 0 && <span className="w-1.5 h-px bg-border mt-4 shrink-0" />}
+              <div className="flex flex-col items-center gap-1.5 flex-1 min-w-0">
+                <div className="w-8 h-8 rounded-lg bg-primary/10 border border-primary/15 flex items-center justify-center shrink-0">
+                  <step.icon className="h-3.5 w-3.5 text-primary" />
+                </div>
+                <span className="text-[9px] font-semibold text-muted-foreground text-center leading-tight">
+                  {step.label}
+                </span>
+              </div>
+            </React.Fragment>
+          ))}
+        </div>
+      </motion.div>
+    </EntryShell>
+  );
+}
+
+/* ─── Choice card ─── */
+function ChoiceCard({
+  onClick,
+  icon: Ic,
+  accent,
+  badge,
+  title,
+  desc,
+}: {
+  onClick: () => void;
+  icon: React.ElementType;
+  accent: "primary" | "gold";
+  badge: string;
+  title: string;
+  desc: string;
+}) {
+  const isPrimary = accent === "primary";
+  return (
+    <motion.button
+      type="button"
+      onClick={onClick}
+      whileHover={{ y: -3 }}
+      whileTap={{ scale: 0.985 }}
+      className={cn(
+        "w-full text-right rounded-2xl border-2 bg-card/70 backdrop-blur-xl p-4 sm:p-5 group relative overflow-hidden",
+        "transition-[border-color,background-color] duration-300",
+        isPrimary
+          ? "border-primary/25 hover:border-primary/60 hover:bg-primary/5"
+          : "border-pi-gold/35 hover:border-pi-gold/70 hover:bg-pi-gold/5"
+      )}
+    >
+      <div className="flex items-start gap-3.5">
+        <div
+          className={cn(
+            "w-11 h-11 rounded-xl flex items-center justify-center shrink-0 transition-colors duration-300",
+            isPrimary
+              ? "bg-primary/10 text-primary group-hover:bg-primary/20"
+              : "bg-pi-gold/15 text-pi-gold group-hover:bg-pi-gold/25"
+          )}
+        >
+          <Ic className="h-5 w-5" />
+        </div>
+        <div className="flex-1 min-w-0">
+          <div className="flex items-center gap-2 flex-wrap">
+            <p className="font-bold text-[15px]">{title}</p>
+            <span
+              className={cn(
+                "text-[9px] font-bold px-2 py-0.5 rounded-full border",
+                isPrimary
+                  ? "bg-pi-gold/15 text-pi-gold border-pi-gold/30"
+                  : "bg-primary/10 text-primary border-primary/25"
+              )}
+            >
+              {badge}
+            </span>
           </div>
-        </CardContent>
-      </Card>
+          <p className="text-xs text-muted-foreground mt-1.5 leading-relaxed">{desc}</p>
+        </div>
+        <ArrowLeft className="h-4 w-4 text-muted-foreground/40 group-hover:text-foreground group-hover:-translate-x-1 transition-all duration-300 shrink-0 mt-1.5" />
+      </div>
+    </motion.button>
+  );
+}
+
+/* ─── Shared store form fields ─── */
+function StoreAvatarField({
+  avatar,
+  onAvatarChange,
+  avatarOk,
+  onAvatarStatusChange,
+}: {
+  avatar: string;
+  onAvatarChange: (v: string) => void;
+  avatarOk: boolean;
+  onAvatarStatusChange: (ok: boolean) => void;
+}) {
+  const hasUrl = Boolean(avatar.trim());
+  return (
+    <div className="flex items-center gap-4">
+      <div className="w-16 h-16 rounded-2xl overflow-hidden border-2 border-border/60 bg-primary/10 flex items-center justify-center shrink-0">
+        {hasUrl && (
+          <img
+            src={avatar}
+            alt="شعار المتجر"
+            className={cn("w-full h-full object-cover", avatarOk ? "block" : "hidden")}
+            onLoad={() => onAvatarStatusChange(true)}
+            onError={() => onAvatarStatusChange(false)}
+          />
+        )}
+        {(!hasUrl || !avatarOk) && <Store className="h-7 w-7 text-primary/50" />}
+      </div>
+      <div className="flex-1 min-w-0 space-y-1.5">
+        <Label className="text-xs font-semibold">شعار المتجر — رابط صورة (اختياري)</Label>
+        <Input
+          value={avatar}
+          onChange={(e) => {
+            onAvatarChange(e.target.value);
+            onAvatarStatusChange(false);
+          }}
+          placeholder="https://example.com/logo.png"
+          className="text-xs h-9"
+          dir="ltr"
+          maxLength={300}
+        />
+        <p className="text-[10px] text-muted-foreground">{hasUrl ? "جارٍ التحميل أو الرابط غير صالح" : "معاينة مباشرة للشعار"}</p>
+      </div>
     </div>
   );
 }
 
 /* ═══ Create New Store Form ═══ */
-function CreateStoreForm({ onBack, onCreate, loading }: { onBack: () => void; onCreate: (name: string, desc: string, avatar: string) => void; loading: boolean }) {
+function CreateStoreForm({
+  onBack,
+  onCreate,
+  loading,
+}: {
+  onBack: () => void;
+  onCreate: (name: string, desc: string, avatar: string) => void;
+  loading: boolean;
+}) {
   const [name, setName] = useState("");
   const [desc, setDesc] = useState("");
   const [avatar, setAvatar] = useState("");
+  const [avatarOk, setAvatarOk] = useState(false);
+
+  const canSubmit = name.trim().length >= 2;
+  const showPreview = Boolean(avatar.trim()) && avatarOk;
 
   return (
-    <div className="flex items-center justify-center min-h-[60vh]">
-      <Card className="max-w-md w-full border-0 shadow-lg">
-        <CardHeader className="text-center pb-2">
-          <button onClick={onBack} className="absolute top-4 right-4 text-xs text-muted-foreground hover:text-foreground transition-colors">← رجوع</button>
-          <div className="mx-auto w-12 h-12 rounded-xl bg-emerald-500/10 flex items-center justify-center mb-2">
-            <Plus className="h-6 w-6 text-emerald-600" />
+    <EntryShell maxWidth="max-w-md">
+      <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45, ease: "easeOut" }}>
+        <EntryCard>
+          {/* Header */}
+          <div className="relative px-6 pt-6 pb-5 border-b border-border/50 text-center">
+            <button
+              type="button"
+              onClick={onBack}
+              className="absolute top-5 right-5 flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors"
+            >
+              <ArrowRight className="h-3.5 w-3.5" />
+              رجوع
+            </button>
+            <div className="mx-auto w-14 h-14 rounded-2xl bg-primary/10 border border-primary/20 flex items-center justify-center mb-3">
+              <Store className="h-7 w-7 text-primary" />
+            </div>
+            <h2 className="text-lg font-black">إنشاء متجر جديد</h2>
+            <p className="text-xs text-muted-foreground mt-1">خطوة واحدة تفصلك عن متجرك على Pi Network</p>
           </div>
-          <CardTitle className="text-base">إنشاء متجر جديد</CardTitle>
-          <CardDescription className="text-xs">أنشئ متجرك على Ledgererp وابدء ببيع منتجاتك مع ضمان Pi</CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="space-y-1.5">
-            <Label className="text-xs">اسم المتجر</Label>
-            <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="مثال: متجر الإلكترونيات" className="text-sm" />
-          </div>
-          <div className="space-y-1.5">
-            <Label className="text-xs">وصف المتجر</Label>
-            <Textarea value={desc} onChange={(e) => setDesc(e.target.value)} placeholder="وصف مختصر لمتجرك..." className="text-sm min-h-[72px]" />
-          </div>
-          <div className="space-y-1.5">
-            <Label className="text-xs">رابط الصورة (اختياري)</Label>
-            <Input value={avatar} onChange={(e) => setAvatar(e.target.value)} placeholder="https://..." className="text-sm" dir="ltr" />
-          </div>
-          <Button onClick={() => { if (name.trim()) onCreate(name.trim(), desc.trim(), avatar.trim()); }} disabled={!name.trim() || loading} className="w-full bg-emerald-600 hover:bg-emerald-700 text-white text-sm h-10">
-            {loading ? <Loader2 className="h-4 w-4 animate-spin ml-2" /> : <Plus className="h-4 w-4 ml-2" />}
-            إنشاء المتجر
-          </Button>
-        </CardContent>
-      </Card>
-    </div>
+
+          <form
+            className="px-6 py-5 space-y-5"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (canSubmit && !loading) onCreate(name.trim(), desc.trim(), avatar.trim());
+            }}
+          >
+            {/* Avatar */}
+            <StoreAvatarField
+              avatar={avatar}
+              onAvatarChange={setAvatar}
+              avatarOk={showPreview}
+              onAvatarStatusChange={setAvatarOk}
+            />
+
+            {/* Name */}
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between">
+                <Label className="text-xs font-semibold">
+                  اسم المتجر <span className="text-destructive">*</span>
+                </Label>
+                <span className={cn("text-[10px] tabular-nums", name.length > 36 ? "text-pi-warning" : "text-muted-foreground/60")}>
+                  {name.length}/40
+                </span>
+              </div>
+              <Input
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="مثال: متجر الأمان لتجهيزات المطاعم"
+                className="h-11 text-sm font-medium"
+                maxLength={40}
+                autoFocus
+              />
+              <p className="text-[10px] text-muted-foreground">اختر اسماً واضحاً يسهل على المشترين العثور عليه</p>
+            </div>
+
+            {/* Description */}
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between">
+                <Label className="text-xs font-semibold">وصف المتجر</Label>
+                <span className="text-[10px] text-muted-foreground/60 tabular-nums">{desc.length}/200</span>
+              </div>
+              <Textarea
+                value={desc}
+                onChange={(e) => setDesc(e.target.value)}
+                placeholder="ما الذي تبيعه؟ من هم عملاؤك؟ وصف جيد يزيد ثقة المشترين ومبيعاتك..."
+                className="text-sm min-h-[90px] resize-none"
+                maxLength={200}
+              />
+            </div>
+
+            {/* Escrow reassurance */}
+            <div className="flex items-start gap-2.5 rounded-xl bg-primary/10 border border-primary/15 p-3">
+              <ShieldCheck className="h-4 w-4 text-primary shrink-0 mt-0.5" />
+              <p className="text-[11px] text-muted-foreground leading-relaxed">
+                كل عملية بيع في متجرك ستكون محمية بنظام الضمان: الدفع بالـ Pi يُحفظ حتى تأكيد التسليم.
+              </p>
+            </div>
+
+            {/* Submit */}
+            <GradientCtaButton type="submit" disabled={!canSubmit || loading}>
+              {loading ? (
+                <>
+                  <Loader2 className="h-5 w-5 animate-spin" />
+                  جارٍ إنشاء المتجر...
+                </>
+              ) : (
+                <>
+                  <Plus className="h-5 w-5" />
+                  إنشاء المتجر والبدء
+                </>
+              )}
+            </GradientCtaButton>
+          </form>
+        </EntryCard>
+      </motion.div>
+    </EntryShell>
   );
 }
 
-/* ═══ Connect Existing Pi Store Form ═══ */
+/* ═══ Connect Existing Pi Store — 2-step wizard ═══ */
 export interface ConnectStoreData {
   name: string;
   description: string;
@@ -147,12 +365,43 @@ export interface ConnectStoreData {
   products: { name: string; price: number; description: string }[];
 }
 
-function ConnectStoreForm({ onBack, onConnect, loading, username }: {
-  onBack: () => void; onConnect: (data: ConnectStoreData) => void; loading: boolean; username?: string;
+function StepDot({ n, active, done, label }: { n: number; active: boolean; done?: boolean; label: string }) {
+  return (
+    <div className="flex flex-col items-center gap-1.5 shrink-0">
+      <div
+        className={cn(
+          "w-8 h-8 rounded-full border-2 grid place-items-center text-xs font-black transition-colors duration-300",
+          done
+            ? "bg-primary border-primary text-primary-foreground"
+            : active
+              ? "border-primary text-primary bg-primary/10"
+              : "border-border text-muted-foreground/60 bg-muted/40"
+        )}
+      >
+        {done ? <CheckCircle2 className="h-4 w-4" /> : n}
+      </div>
+      <span className={cn("text-[10px] font-semibold whitespace-nowrap", active || done ? "text-foreground" : "text-muted-foreground/60")}>
+        {label}
+      </span>
+    </div>
+  );
+}
+
+function ConnectStoreForm({
+  onBack,
+  onConnect,
+  loading,
+  username,
+}: {
+  onBack: () => void;
+  onConnect: (data: ConnectStoreData) => void;
+  loading: boolean;
+  username?: string;
 }) {
   const [name, setName] = useState(username || "");
   const [desc, setDesc] = useState("");
   const [avatar, setAvatar] = useState("");
+  const [avatarOk, setAvatarOk] = useState(false);
   const [piAppUrl, setPiAppUrl] = useState("");
   const [products, setProducts] = useState<{ name: string; price: string; description: string }[]>([
     { name: "", price: "", description: "" },
@@ -174,8 +423,11 @@ function ConnectStoreForm({ onBack, onConnect, loading, username }: {
     setProducts(updated);
   };
 
+  const validProductCount = products.filter((p) => p.name.trim() && p.price && parseFloat(p.price) > 0).length;
+  const step1Valid = name.trim().length >= 2;
+
   const handleConnect = () => {
-    if (!name.trim()) return;
+    if (!step1Valid) return;
     const validProducts = products
       .filter((p) => p.name.trim() && p.price && parseFloat(p.price) > 0)
       .map((p) => ({ name: p.name.trim(), price: parseFloat(p.price), description: p.description.trim() }));
@@ -189,146 +441,241 @@ function ConnectStoreForm({ onBack, onConnect, loading, username }: {
     });
   };
 
-  const validProductCount = products.filter((p) => p.name.trim() && p.price && parseFloat(p.price) > 0).length;
+  const showAvatarPreview = Boolean(avatar.trim()) && avatarOk;
 
   return (
-    <div className="flex items-center justify-center min-h-[60vh]">
-      <Card className="max-w-lg w-full border-0 shadow-lg">
-        <CardHeader className="text-center pb-2">
-          <button onClick={onBack} className="absolute top-4 right-4 text-xs text-muted-foreground hover:text-foreground transition-colors">← رجوع</button>
-          <div className="mx-auto w-12 h-12 rounded-xl bg-teal-500/10 flex items-center justify-center mb-2">
-            <Link2 className="h-6 w-6 text-teal-600" />
-          </div>
-          <CardTitle className="text-base">ربط متجر Pi موجود</CardTitle>
-          <CardDescription className="text-xs">اربط متجرك المنشور على Pi Browser بنظام الضمان فوراً</CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          {/* Step indicator */}
-          <div className="flex items-center gap-2 justify-center">
-            <div className={"flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium " + (step === 1 ? "bg-teal-500/10 text-teal-600" : "bg-emerald-500/10 text-emerald-600")}>
-              {step === 2 ? <CheckCircle2 className="h-3 w-3" /> : <span>1</span>}
-              <span>معلومات المتجر</span>
+    <EntryShell maxWidth="max-w-lg">
+      <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45, ease: "easeOut" }}>
+        <EntryCard>
+          {/* Header */}
+          <div className="relative px-6 pt-6 pb-5 border-b border-border/50 text-center">
+            <button
+              type="button"
+              onClick={onBack}
+              className="absolute top-5 right-5 flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors"
+            >
+              <ArrowRight className="h-3.5 w-3.5" />
+              رجوع
+            </button>
+            <div className="mx-auto w-14 h-14 rounded-2xl bg-pi-gold/15 border border-pi-gold/30 flex items-center justify-center mb-3">
+              <Link2 className="h-7 w-7 text-pi-gold" />
             </div>
-            <div className="w-6 h-px bg-border" />
-            <div className={"flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium " + (step === 2 ? "bg-teal-500/10 text-teal-600" : "bg-muted text-muted-foreground")}>
-              <span>2</span>
-              <span>استيراد المنتجات</span>
-            </div>
+            <h2 className="text-lg font-black">ربط متجر Pi موجود</h2>
+            <p className="text-xs text-muted-foreground mt-1">استورد متجرك الحالي مع منتجاته إلى نظام الضمان</p>
           </div>
 
-          {step === 1 ? (
-            <>
-              {/* Pi App URL — THE KEY FIELD */}
-              <div className="space-y-1.5">
-                <Label className="text-xs flex items-center gap-1.5">
-                  <Globe className="h-3 w-3 text-teal-500" />
-                  رابط تطبيق Pi (المتجر الحالي)
-                </Label>
-                <Input
-                  value={piAppUrl}
-                  onChange={(e) => setPiAppUrl(e.target.value)}
-                  placeholder="https://minepi.com/app/your-store أو رابط آخر"
-                  className="text-sm"
-                  dir="ltr"
+          {/* Stepper */}
+          <div className="px-6 pt-5">
+            <div className="flex items-center">
+              <StepDot n={1} active={step === 1} done={step === 2} label="معلومات المتجر" />
+              <div className="flex-1 h-0.5 mx-2 rounded-full bg-border relative overflow-hidden -mt-5">
+                <div
+                  className={cn(
+                    "absolute inset-y-0 right-0 bg-primary transition-all duration-500",
+                    step === 2 ? "w-full" : "w-0"
+                  )}
                 />
-                <p className="text-[10px] text-muted-foreground">رابط متجرك الحالي على Pi Browser — سيربط مع نظام الضمان</p>
               </div>
+              <StepDot n={2} active={step === 2} label="استيراد المنتجات" />
+            </div>
+          </div>
 
-              <div className="space-y-1.5">
-                <Label className="text-xs">اسم المتجر</Label>
-                <Input value={name} onChange={(e) => setName(e.target.value)} placeholder={username || "اسم متجرك كما يظهر على Pi"} className="text-sm" />
-              </div>
-              <div className="space-y-1.5">
-                <Label className="text-xs">وصف المتجر</Label>
-                <Textarea value={desc} onChange={(e) => setDesc(e.target.value)} placeholder="وصف مختصر لمتجرك..." className="text-sm min-h-[60px]" />
-              </div>
-              <div className="space-y-1.5">
-                <Label className="text-xs">رابط الصورة (اختياري)</Label>
-                <Input value={avatar} onChange={(e) => setAvatar(e.target.value)} placeholder="https://..." className="text-sm" dir="ltr" />
-              </div>
-
-              <Button onClick={() => { if (name.trim()) setStep(2); }} disabled={!name.trim()} className="w-full bg-teal-600 hover:bg-teal-700 text-white text-sm h-10">
-                التالي — استيراد المنتجات
-                <ArrowRight className="h-4 w-4 mr-2" />
-              </Button>
-            </>
-          ) : (
-            <>
-              {/* Product Import */}
-              <div className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <Label className="text-xs flex items-center gap-1.5">
-                    <Package className="h-3 w-3 text-teal-500" />
-                    منتجاتك (استيراد سريع)
+          <div className="px-6 py-5">
+            {step === 1 ? (
+              <motion.div
+                key="step1"
+                initial={{ opacity: 0, x: -18 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ duration: 0.35 }}
+                className="space-y-5"
+              >
+                {/* Pi App URL — THE KEY FIELD */}
+                <div className="space-y-1.5">
+                  <Label className="text-xs font-semibold flex items-center gap-1.5">
+                    <Globe className="h-3.5 w-3.5 text-pi-gold" />
+                    رابط تطبيق Pi (المتجر الحالي)
                   </Label>
-                  <Badge variant="outline" className="text-[9px] bg-teal-500/10 text-teal-600 border-teal-500/20">
-                    {validProductCount} منتج صالح
-                  </Badge>
+                  <Input
+                    value={piAppUrl}
+                    onChange={(e) => setPiAppUrl(e.target.value)}
+                    placeholder="https://minepi.com/@your-store أو رابط آخر"
+                    className="h-10 text-sm"
+                    dir="ltr"
+                    maxLength={200}
+                  />
+                  <p className="text-[10px] text-muted-foreground leading-relaxed">
+                    رابط متجرك الحالي على Pi Browser — سيربط متجرك بنظام الضمان مباشرة
+                  </p>
                 </div>
 
-                <div className="space-y-2 max-h-[40vh] overflow-y-auto">
-                  {products.map((p, i) => (
-                    <div key={i} className="flex items-start gap-2 p-2.5 rounded-lg border bg-muted/20">
-                      <span className="text-[10px] text-muted-foreground mt-2 shrink-0 w-4 text-center">{i + 1}</span>
-                      <div className="flex-1 space-y-1.5 min-w-0">
-                        <Input
-                          value={p.name}
-                          onChange={(e) => updateProduct(i, "name", e.target.value)}
-                          placeholder="اسم المنتج"
-                          className="text-xs h-8"
-                        />
-                        <div className="flex gap-2">
+                {/* Name */}
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between">
+                    <Label className="text-xs font-semibold">
+                      اسم المتجر <span className="text-destructive">*</span>
+                    </Label>
+                    <span className={cn("text-[10px] tabular-nums", name.length > 36 ? "text-pi-warning" : "text-muted-foreground/60")}>
+                      {name.length}/40
+                    </span>
+                  </div>
+                  <Input
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    placeholder={username || "اسم متجرك كما يظهر على Pi"}
+                    className="h-11 text-sm font-medium"
+                    maxLength={40}
+                  />
+                </div>
+
+                {/* Description */}
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between">
+                    <Label className="text-xs font-semibold">وصف المتجر</Label>
+                    <span className="text-[10px] text-muted-foreground/60 tabular-nums">{desc.length}/200</span>
+                  </div>
+                  <Textarea
+                    value={desc}
+                    onChange={(e) => setDesc(e.target.value)}
+                    placeholder="وصف مختصر لمتجرك ومنتجاتك..."
+                    className="text-sm min-h-[72px] resize-none"
+                    maxLength={200}
+                  />
+                </div>
+
+                {/* Avatar */}
+                <StoreAvatarField
+                  avatar={avatar}
+                  onAvatarChange={setAvatar}
+                  avatarOk={showAvatarPreview}
+                  onAvatarStatusChange={setAvatarOk}
+                />
+
+                <GradientCtaButton onClick={() => setStep(2)} disabled={!step1Valid}>
+                  التالي — استيراد المنتجات
+                  <ArrowLeft className="h-4 w-4" />
+                </GradientCtaButton>
+              </motion.div>
+            ) : (
+              <motion.div
+                key="step2"
+                initial={{ opacity: 0, x: -18 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ duration: 0.35 }}
+                className="space-y-4"
+              >
+                {/* Products */}
+                <div className="space-y-2.5">
+                  <div className="flex items-center justify-between">
+                    <Label className="text-xs font-semibold flex items-center gap-1.5">
+                      <Package className="h-3.5 w-3.5 text-pi-gold" />
+                      منتجاتك — استيراد سريع
+                    </Label>
+                    <Badge variant="outline" className="text-[10px] bg-pi-gold/10 text-pi-gold border-pi-gold/30">
+                      {validProductCount} منتج جاهز
+                    </Badge>
+                  </div>
+
+                  <div className="space-y-2 max-h-[38vh] overflow-y-auto custom-scrollbar pl-1">
+                    {products.map((p, i) => (
+                      <div key={i} className="rounded-xl border border-border/60 bg-muted/25 p-3 space-y-2">
+                        <div className="flex items-center gap-2">
+                          <span className="w-5 h-5 rounded-md bg-primary/10 text-primary text-[10px] font-black grid place-items-center shrink-0">
+                            {i + 1}
+                          </span>
                           <Input
-                            type="number"
-                            step="0.01"
-                            value={p.price}
-                            onChange={(e) => updateProduct(i, "price", e.target.value)}
-                            placeholder="السعر (π)"
-                            className="text-xs h-8 w-28"
-                            dir="ltr"
+                            value={p.name}
+                            onChange={(e) => updateProduct(i, "name", e.target.value)}
+                            placeholder="اسم المنتج — مثال: قهوة حب مختصة 1كغ"
+                            className="h-8 text-xs"
+                            maxLength={60}
                           />
+                          {products.length > 1 && (
+                            <button
+                              type="button"
+                              onClick={() => removeProductRow(i)}
+                              className="text-destructive/60 hover:text-destructive shrink-0 transition-colors"
+                              aria-label="حذف المنتج"
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </button>
+                          )}
+                        </div>
+                        <div className="flex gap-2">
+                          <div className="relative w-32 shrink-0">
+                            <Input
+                              type="number"
+                              step="0.01"
+                              min="0"
+                              value={p.price}
+                              onChange={(e) => updateProduct(i, "price", e.target.value)}
+                              placeholder="0.00"
+                              className="h-8 text-xs pl-7"
+                              dir="ltr"
+                            />
+                            <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[10px] font-black text-pi-gold pointer-events-none">
+                              π
+                            </span>
+                          </div>
                           <Input
                             value={p.description}
                             onChange={(e) => updateProduct(i, "description", e.target.value)}
-                            placeholder="وصف (اختياري)"
-                            className="text-xs h-8 flex-1"
+                            placeholder="وصف مختصر (اختياري)"
+                            className="h-8 text-xs flex-1 min-w-0"
+                            maxLength={120}
                           />
                         </div>
                       </div>
-                      {products.length > 1 && (
-                        <button
-                          onClick={() => removeProductRow(i)}
-                          className="text-red-400 hover:text-red-500 mt-1.5 shrink-0"
-                          aria-label="حذف المنتج"
-                        >
-                          ×
-                        </button>
-                      )}
-                    </div>
-                  ))}
+                    ))}
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={addProductRow}
+                    className="w-full h-9 rounded-xl border border-dashed border-primary/35 text-primary text-xs font-semibold flex items-center justify-center gap-1.5 hover:bg-primary/5 transition-colors"
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                    إضافة منتج آخر
+                  </button>
                 </div>
 
-                <Button variant="outline" size="sm" onClick={addProductRow} className="w-full text-xs h-8 border-dashed">
-                  <Plus className="h-3 w-3 ml-1" />
-                  إضافة منتج آخر
-                </Button>
-              </div>
+                {/* Skip note */}
+                <div className="rounded-xl bg-muted/40 border border-border/50 p-3 flex items-start gap-2.5">
+                  <Info className="h-3.5 w-3.5 text-primary/70 shrink-0 mt-0.5" />
+                  <p className="text-[10px] text-muted-foreground leading-relaxed">
+                    يمكنك تخطي هذه الخطوة وإضافة المنتجات لاحقاً من لوحة التحكم — سيتم استيراد المنتجات المكتملة فقط.
+                  </p>
+                </div>
 
-              <Separator />
-
-              <div className="flex items-center gap-2">
-                <Button variant="outline" onClick={() => setStep(1)} className="flex-1 text-xs h-9">
-                  رجوع
-                </Button>
-                <Button onClick={handleConnect} disabled={!name.trim() || loading} className="flex-1 bg-teal-600 hover:bg-teal-700 text-white text-xs h-9">
-                  {loading ? <Loader2 className="h-3.5 w-3.5 animate-spin ml-1.5" /> : <Link2 className="h-3.5 w-3.5 ml-1.5" />}
-                  ربط المتجر{validProductCount > 0 ? ` + ${validProductCount} منتج` : ""}
-                </Button>
-              </div>
-            </>
-          )}
-        </CardContent>
-      </Card>
-    </div>
+                {/* Footer actions */}
+                <div className="flex items-center gap-2.5 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => setStep(1)}
+                    disabled={loading}
+                    className="flex-1 h-11 rounded-xl border border-border bg-card/60 text-sm font-semibold text-foreground flex items-center justify-center gap-1.5 hover:bg-muted/50 transition-colors disabled:opacity-60"
+                  >
+                    <ArrowRight className="h-4 w-4" />
+                    رجوع
+                  </button>
+                  <GradientCtaButton onClick={handleConnect} disabled={loading} className="flex-[1.6]">
+                    {loading ? (
+                      <>
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                        جارٍ الربط...
+                      </>
+                    ) : (
+                      <>
+                        <Link2 className="h-4 w-4" />
+                        ربط المتجر{validProductCount > 0 ? ` + ${validProductCount} منتج` : ""}
+                      </>
+                    )}
+                  </GradientCtaButton>
+                </div>
+              </motion.div>
+            )}
+          </div>
+        </EntryCard>
+      </motion.div>
+    </EntryShell>
   );
 }

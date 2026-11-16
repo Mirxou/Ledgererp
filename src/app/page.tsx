@@ -61,6 +61,19 @@ function LedgererpAppInner() {
   const storeParam = searchParams.get("store");
   const storesParam = searchParams.has("stores");
 
+  // Dev-only: preview entry screens via ?preview=login|browser-required|loader
+  // (DEMO_MODE is true in local dev; production builds are unaffected)
+  const previewParam = searchParams.get("preview");
+  if (DEMO_MODE && previewParam === "login") {
+    return <LoginScreen onLogin={function() {}} loading={false} error={null} />;
+  }
+  if (DEMO_MODE && previewParam === "browser-required") {
+    return <PiBrowserRequired />;
+  }
+  if (DEMO_MODE && previewParam === "loader") {
+    return <FullPageLoader message="جارٍ تهيئة التطبيق..." />;
+  }
+
   // ?invoice=INV-xxx → Buyer invoice view (no auth required)
   if (invoiceParam) {
     return <BuyerInvoiceView invoiceNumber={invoiceParam} />;
