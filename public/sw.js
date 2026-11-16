@@ -12,9 +12,13 @@
      • Skip waiting + claim clients on install/activate
    ════════════════════════════════════════════════════════════════════════════ */
 
-const CACHE_NAME = 'ledgererp-v1';
-const STATIC_CACHE = 'ledgererp-static-v1';
-const API_CACHE = 'ledgererp-api-v1';
+/* ⚠ IMPORTANT: bump ALL cache versions (v2 → v3 → ...) on every app release.
+   The activate handler deletes any cache not listed here, so bumping
+   guarantees every user's device wipes stale HTML/JS and gets the new build
+   within at most two loads (skipWaiting + controllerchange reload). */
+const CACHE_NAME = 'ledgererp-v2';
+const STATIC_CACHE = 'ledgererp-static-v2';
+const API_CACHE = 'ledgererp-api-v2';
 
 /* ── Static shell resources cached on install ─────────────────────────────── */
 const SHELL_ASSETS = [
@@ -44,7 +48,7 @@ const API_SWR_PATTERNS = [
 ];
 
 /* ── Navigation requests (HTML pages) ─────────────────────────────────────── */
-const NAVIGATION_CACHE = 'ledgererp-nav-v1';
+const NAVIGATION_CACHE = 'ledgererp-nav-v2';
 
 /* ════════════════════════════════════════════════════════════════════════════
    INSTALL — Cache static shell, skip waiting
